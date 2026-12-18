@@ -4,11 +4,11 @@
   rustPlatform,
   pkg-config,
   openssl,
+  oniguruma,
   glib,
   gtk3,
   libsoup_3,
   webkitgtk_4_1,
-  darwin,
 }:
 
 let
@@ -28,17 +28,13 @@ rustPlatform.buildRustPackage {
 
   buildInputs = [
     openssl
+    oniguruma
   ]
-  ++ lib.optionals stdenv.isLinux [
+  ++ lib.optionals stdenv.hostPlatform.isLinux [
     glib
     gtk3
     libsoup_3
     webkitgtk_4_1
-  ]
-  ++ lib.optionals stdenv.isDarwin [
-    darwin.apple_sdk.frameworks.Security
-    darwin.apple_sdk.frameworks.SystemConfiguration
-    darwin.apple_sdk.frameworks.WebKit
   ];
 
   meta = with lib; {
