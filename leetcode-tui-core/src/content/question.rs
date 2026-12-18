@@ -28,12 +28,21 @@ use sorters::{
 use stats::Stats;
 use std::rc::Rc;
 
+#[derive(Default, PartialEq, Eq)]
+enum SolvedFilter {
+    #[default]
+    All,
+    Unsolved,
+    Solved,
+}
+
 pub struct Questions {
     paginate: Paginate<Rc<DbQuestion>>,
     ques_haystack: Vec<Rc<DbQuestion>>,
     needle: Option<String>,
     difficulty: Option<Difficulty>,
     sort_by: SortBy,
+    solved_filter: SolvedFilter,
     show_stats: bool,
 }
 
@@ -46,6 +55,7 @@ impl Default for Questions {
             show_stats: Default::default(),
             difficulty: Default::default(),
             sort_by: Default::default(),
+            solved_filter: Default::default(),
         }
     }
 }
@@ -356,6 +366,16 @@ impl Questions {
         return true;
     }
 
+    pub fn toggle_solved_filter(&mut self) -> bool {
+        self.solved_filter = match self.solved_filter {
+            SolvedFilter::All => SolvedFilter::Unsolved,
+            SolvedFilter::Unsolved => SolvedFilter::Solved,
+            SolvedFilter::Solved => SolvedFilter::All,
+        };
+        self.filter_questions();
+        true
+    }
+
     pub fn filter_by(&mut self, string: Option<String>) {
         if string == Some("".to_string()) {
             return;
@@ -380,6 +400,14 @@ impl Questions {
 
                 if let Some(diff) = self.difficulty.as_ref() {
                     should_be_selected &= filter_by_difficulty(q, diff);
+                }
+
+                match self.solved_filter {
+                    SolvedFilter::All => {}
+                    SolvedFilter::Unsolved => {
+                        should_be_selected &= q.status.as_deref() != Some("ac")
+                    }
+                    SolvedFilter::Solved => should_be_selected &= q.status.as_deref() == Some("ac"),
                 }
 
                 should_be_selected
