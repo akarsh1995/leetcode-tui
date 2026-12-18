@@ -23,6 +23,7 @@ impl Default for Help {
                 vec!["Ctrl+s", "Show/Hide topic stats"],
                 vec!["Tab", "Toggle difficulty"],
                 vec!["/", "Search"],
+                vec!["v", "Toggle solved questions"],
                 vec!["c", "Open config file"],
                 vec!["L", "Sign in / refresh session"],
                 vec!["*", "Sync database!"],
