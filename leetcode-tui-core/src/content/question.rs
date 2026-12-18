@@ -13,7 +13,8 @@ use leetcode_core::types::language::Language;
 use leetcode_core::types::run_submit_response::display::CustomDisplay;
 use leetcode_core::types::run_submit_response::ParsedResponse;
 use leetcode_core::{
-    GQLLeetcodeRequest, QuestionContentRequest, RunCodeRequest, SubmitCodeRequest,
+    GQLLeetcodeRequest, QuestionContentRequest, QuestionIdRequest, RunCodeRequest,
+    SubmitCodeRequest,
 };
 use leetcode_tui_config::log;
 use leetcode_tui_db::enums::{Difficulty, SortBy};
@@ -218,9 +219,10 @@ impl Questions {
         f: &SolutionFile,
     ) -> AppResult<ParsedResponse> {
         let solution_text = f.read_contents().await.expect("Cannot read file contents");
+        let question_id = Self::get_internal_question_id(&f.title_slug).await?;
         SubmitCodeRequest::new(
             f.language.clone(),
-            f.question_id.clone(),
+            question_id,
             solution_text,
             f.title_slug.clone(),
         )
@@ -232,18 +234,27 @@ impl Questions {
         f: &SolutionFile,
     ) -> AppResult<ParsedResponse> {
         let solution_text = f.read_contents().await.expect("Cannot read file contents");
+        let question_id = Self::get_internal_question_id(&f.title_slug).await?;
         let mut run_code_req = RunCodeRequest::new(
             f.language.clone(),
             None,
-            f.question_id.clone(),
+            question_id,
             solution_text,
             f.title_slug.clone(),
         );
-        run_code_req
-            .set_sample_test_cases_if_none()
-            .await
-            .expect("error while setting the sample testcase list");
+        run_code_req.set_sample_test_cases_if_none().await?;
         run_code_req.poll_check_response().await
+    }
+
+    /// LeetCode's run/submit endpoints expect the internal `questionId`
+    /// (`2524` for 2441), not the frontend id shown in the URL and filename.
+    async fn get_internal_question_id(slug: &str) -> AppResult<String> {
+        Ok(QuestionIdRequest::new(slug.to_string())
+            .send()
+            .await?
+            .data
+            .question
+            .question_id)
     }
 
     pub fn solve_for_language(&self) -> bool {

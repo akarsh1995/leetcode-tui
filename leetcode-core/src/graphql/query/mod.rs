@@ -3,6 +3,7 @@ pub mod daily_coding_challenge;
 pub mod editor_data;
 pub mod problemset_question_list;
 pub mod question_content;
+pub mod question_id;
 pub mod run_code;
 pub mod submit_code;
 use super::GQLLeetcodeRequest;
@@ -10,6 +11,7 @@ use crate::errors::AppResult;
 use crate::types::run_submit_response::{ParsedResponse, RunSubmitResult};
 use async_trait::async_trait;
 pub use editor_data::Query as EditorDataRequest;
+pub use question_id::Query as QuestionIdRequest;
 
 #[async_trait]
 pub trait RunOrSubmitCodeCheckResult<IntermediateResponse>:

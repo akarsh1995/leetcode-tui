@@ -8,6 +8,9 @@ pub enum LcAppError {
     #[error("Deserialization/serialization failed: {0}")]
     DeserializeError(#[from] serde_json::Error),
 
+    #[error("LeetCode API error: {0}")]
+    ApiError(String),
+
     #[error("Network request error.")]
     RequestError(#[from] reqwest::Error),
 

@@ -77,12 +77,38 @@ pub trait GQLLeetcodeRequest: Serialize + Sync {
         }
         let result = response.text().await?;
 
-        if self.use_cache() {
-            let mut c = get_cache().write().unwrap();
-            c.put(self.get_query_hash(), result.clone());
+        let parsed_value: Value = match serde_json::from_str(result.as_str()) {
+            Ok(value) => value,
+            Err(e) => {
+                log::debug!("{}\n{}", &e, result.as_str());
+                return Err(LcAppError::DeserializeError(e));
+            }
+        };
+
+        // LeetCode returns API refusals (e.g. an invalid question id or an
+        // unsupported action) as HTTP 200 with an `error` field. Surface the
+        // actual message instead of a confusing "missing field" serde error.
+        if let Some(message) = parsed_value.get("error").and_then(Value::as_str) {
+            return Err(LcAppError::ApiError(message.to_string()));
         }
-        match serde_json::from_str(result.as_str()) {
-            Ok(parsed_message) => Ok(parsed_message),
+        if let Some(message) = parsed_value
+            .get("errors")
+            .and_then(Value::as_array)
+            .and_then(|errors| errors.first())
+            .and_then(|error| error.get("message"))
+            .and_then(Value::as_str)
+        {
+            return Err(LcAppError::ApiError(message.to_string()));
+        }
+
+        match serde_json::from_value(parsed_value) {
+            Ok(parsed_message) => {
+                if self.use_cache() {
+                    let mut c = get_cache().write().unwrap();
+                    c.put(self.get_query_hash(), result);
+                }
+                Ok(parsed_message)
+            }
             Err(e) => {
                 log::debug!("{}\n{}", &e, result.as_str());
                 Err(LcAppError::DeserializeError(e))

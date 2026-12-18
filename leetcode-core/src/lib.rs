@@ -5,6 +5,7 @@ use errors::AppResult;
 pub use graphql::client::GQLLeetcodeRequest;
 pub use graphql::query::problemset_question_list::Query as QuestionRequest;
 pub use graphql::query::question_content::Query as QuestionContentRequest;
+pub use graphql::query::question_id::Query as QuestionIdRequest;
 pub use graphql::query::run_code::RunCodeRequest;
 pub use graphql::query::submit_code::SubmitCodeRequest;
 pub use graphql::query::EditorDataRequest;
