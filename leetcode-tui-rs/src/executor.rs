@@ -7,6 +7,14 @@ pub struct Executor;
 
 impl Executor {
     pub fn handle(cx: &mut Ctx, key: Key) -> bool {
+        if cx.pending_question_g {
+            cx.pending_question_g = false;
+            if !matches!(key, Key::Char('g')) {
+                return Self::handle(cx, key);
+            }
+            return cx.content.get_questions_mut().first_ques();
+        }
+
         if matches!(key, Key::Char('?')) {
             return cx.help.toggle();
         }
@@ -83,6 +91,13 @@ impl Executor {
                 Key::Char('e') => cx.content.get_questions_mut().solve_for_language(),
                 Key::Up | Key::Char('k') => cx.content.get_questions_mut().prev_ques(),
                 Key::Down | Key::Char('j') => cx.content.get_questions_mut().next_ques(),
+                Key::Char('g') => {
+                    cx.pending_question_g = true;
+                    false
+                }
+                Key::Char('G') => cx.content.get_questions_mut().last_ques(),
+                Key::Ctrl('d') | Key::PageDown => cx.content.get_questions_mut().page_down(),
+                Key::Ctrl('u') | Key::PageUp => cx.content.get_questions_mut().page_up(),
                 Key::Char('r') => cx.content.get_questions_mut().rand_ques(),
                 Key::Enter => cx.content.get_questions_mut().show_question_content(),
                 Key::Char('R') => cx.content.get_questions_mut().run_solution(),

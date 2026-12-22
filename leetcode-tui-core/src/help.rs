@@ -13,6 +13,10 @@ impl Default for Help {
             items: vec![
                 vec!["j/Down", "Move to Next Question"],
                 vec!["k/Up", "Move to Previous Question"],
+                vec!["gg", "Move to First Question"],
+                vec!["G", "Move to Last Question"],
+                vec!["Ctrl+d/PageDown", "Move a Page Down"],
+                vec!["Ctrl+u/PageUp", "Move a Page Up"],
                 vec!["r", "Move to Random Question"],
                 vec!["Enter", "Read Question/Selection"],
                 vec!["e", "Open Editor"],

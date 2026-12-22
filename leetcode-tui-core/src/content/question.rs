@@ -69,6 +69,22 @@ impl Questions {
         self.paginate.next_elem(self.widget_height())
     }
 
+    pub fn first_ques(&mut self) -> bool {
+        self.paginate.first_elem(self.widget_height())
+    }
+
+    pub fn last_ques(&mut self) -> bool {
+        self.paginate.last_elem(self.widget_height())
+    }
+
+    pub fn page_up(&mut self) -> bool {
+        self.paginate.page_up(self.widget_height())
+    }
+
+    pub fn page_down(&mut self) -> bool {
+        self.paginate.page_down(self.widget_height())
+    }
+
     pub fn rand_ques(&mut self) -> bool {
         self.paginate.rand_elem(self.widget_height())
     }
