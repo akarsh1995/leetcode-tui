@@ -6,10 +6,17 @@ pub mod topic;
 
 pub mod questions {}
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Focus {
+    Topic,
+    Question,
+}
+
 pub struct MainContent {
     topic: Topic,
     questions: Questions,
     visible: bool,
+    focus: Focus,
 }
 
 impl MainContent {
@@ -24,7 +31,24 @@ impl MainContent {
             topic: Topic::new().await,
             questions: Default::default(),
             visible: true,
+            focus: Focus::Question,
         }
+    }
+
+    pub fn focus(&self) -> Focus {
+        self.focus
+    }
+
+    pub fn focus_topic(&mut self) -> bool {
+        let changed = self.focus != Focus::Topic;
+        self.focus = Focus::Topic;
+        changed
+    }
+
+    pub fn focus_question(&mut self) -> bool {
+        let changed = self.focus != Focus::Question;
+        self.focus = Focus::Question;
+        changed
     }
 
     pub fn get_topic_mut(&mut self) -> &mut Topic {

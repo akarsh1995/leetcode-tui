@@ -1,4 +1,5 @@
 use leetcode_tui_config::{key::Key, utils::get_config_file_path};
+use leetcode_tui_core::content::Focus;
 use leetcode_tui_core::emit;
 
 use crate::ctx::Ctx;
@@ -76,13 +77,38 @@ impl Executor {
         }
 
         if cx.content.is_visible() {
+            if matches!(key, Key::Char('g')) {
+                if cx.pending_g {
+                    cx.pending_g = false;
+                    return match cx.content.focus() {
+                        Focus::Topic => cx.content.get_topic_mut().first_topic(),
+                        Focus::Question => cx.content.get_questions_mut().first_ques(),
+                    };
+                }
+                cx.pending_g = true;
+                return false;
+            }
+            cx.pending_g = false;
+
             return match key {
+                Key::Char('h') => cx.content.focus_topic(),
+                Key::Char('l') => cx.content.focus_question(),
                 Key::Char('T') => cx.content.get_topic_mut().prev_topic(),
                 Key::Char('t') => cx.content.get_topic_mut().next_topic(),
                 Key::Char('d') => cx.content.get_questions().toggle_daily_question(),
                 Key::Char('e') => cx.content.get_questions_mut().solve_for_language(),
-                Key::Up | Key::Char('k') => cx.content.get_questions_mut().prev_ques(),
-                Key::Down | Key::Char('j') => cx.content.get_questions_mut().next_ques(),
+                Key::Up | Key::Char('k') => match cx.content.focus() {
+                    Focus::Topic => cx.content.get_topic_mut().prev_topic(),
+                    Focus::Question => cx.content.get_questions_mut().prev_ques(),
+                },
+                Key::Down | Key::Char('j') => match cx.content.focus() {
+                    Focus::Topic => cx.content.get_topic_mut().next_topic(),
+                    Focus::Question => cx.content.get_questions_mut().next_ques(),
+                },
+                Key::Char('G') => match cx.content.focus() {
+                    Focus::Topic => cx.content.get_topic_mut().last_topic(),
+                    Focus::Question => cx.content.get_questions_mut().last_ques(),
+                },
                 Key::Char('r') => cx.content.get_questions_mut().rand_ques(),
                 Key::Enter => cx.content.get_questions_mut().show_question_content(),
                 Key::Char('R') => cx.content.get_questions_mut().run_solution(),
