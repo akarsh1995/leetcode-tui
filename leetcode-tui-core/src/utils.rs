@@ -78,6 +78,64 @@ where
         self.cursor != old_cursor || self.nth_window != old_window
     }
 
+    pub fn first_elem(&mut self, wid_height: usize) -> bool {
+        if self.list.is_empty() {
+            emit!(Popup(vec!["List is empty".into()]));
+            return true;
+        }
+
+        let mut changed = false;
+        while self.prev_elem(wid_height) {
+            changed = true;
+        }
+        changed
+    }
+
+    pub fn last_elem(&mut self, wid_height: usize) -> bool {
+        if self.list.is_empty() {
+            emit!(Popup(vec!["List is empty".into()]));
+            return true;
+        }
+
+        let mut changed = false;
+        while self.next_elem(wid_height) {
+            changed = true;
+        }
+        changed
+    }
+
+    pub fn page_down(&mut self, wid_height: usize) -> bool {
+        if self.list.is_empty() {
+            emit!(Popup(vec!["List is empty".into()]));
+            return true;
+        }
+
+        let mut changed = false;
+        for _ in 0..wid_height.max(1) {
+            if !self.next_elem(wid_height) {
+                break;
+            }
+            changed = true;
+        }
+        changed
+    }
+
+    pub fn page_up(&mut self, wid_height: usize) -> bool {
+        if self.list.is_empty() {
+            emit!(Popup(vec!["List is empty".into()]));
+            return true;
+        }
+
+        let mut changed = false;
+        for _ in 0..wid_height.max(1) {
+            if !self.prev_elem(wid_height) {
+                break;
+            }
+            changed = true;
+        }
+        changed
+    }
+
     pub fn rand_elem(&mut self, wid_height: usize) -> bool {
         if self.list.is_empty() {
             emit!(Popup(vec!["List is empty".into()]));
@@ -160,5 +218,30 @@ where
     }
     pub fn hovered(&self) -> Option<&T> {
         self.hovered.as_ref()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Paginate;
+
+    #[test]
+    fn jumps_to_first_and_last_elements() {
+        let mut paginate = Paginate::new((0..30).collect::<Vec<_>>());
+
+        assert!(paginate.last_elem(10));
+        assert_eq!(paginate.hovered(), Some(&29));
+        assert!(paginate.first_elem(10));
+        assert_eq!(paginate.hovered(), Some(&0));
+    }
+
+    #[test]
+    fn moves_by_a_page() {
+        let mut paginate = Paginate::new((0..30).collect::<Vec<_>>());
+
+        assert!(paginate.page_down(10));
+        assert_ne!(paginate.hovered(), Some(&0));
+        assert!(paginate.page_up(10));
+        assert_eq!(paginate.hovered(), Some(&0));
     }
 }
