@@ -42,6 +42,22 @@ impl<'a> Topic {
         has_topic_changed
     }
 
+    pub fn first_topic(&mut self) -> bool {
+        let changed = self.paginate.first_elem(self.widget_height());
+        if changed {
+            self.notify_change();
+        }
+        changed
+    }
+
+    pub fn last_topic(&mut self) -> bool {
+        let changed = self.paginate.last_elem(self.widget_height());
+        if changed {
+            self.notify_change();
+        }
+        changed
+    }
+
     pub fn set_topic(&mut self, topic: &DbTopic) -> bool {
         if let Some(id) = self.topics.iter().position(|x| x.slug == topic.slug) {
             self.paginate.set_element_by_index(id, self.widget_height());

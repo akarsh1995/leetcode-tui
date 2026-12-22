@@ -73,6 +73,14 @@ impl Questions {
         self.paginate.rand_elem(self.widget_height())
     }
 
+    pub fn first_ques(&mut self) -> bool {
+        self.paginate.first_elem(self.widget_height())
+    }
+
+    pub fn last_ques(&mut self) -> bool {
+        self.paginate.last_elem(self.widget_height())
+    }
+
     pub fn window(&self) -> &[Rc<DbQuestion>] {
         self.paginate.window(self.widget_height())
     }

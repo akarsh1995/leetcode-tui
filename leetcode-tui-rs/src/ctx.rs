@@ -11,6 +11,7 @@ pub struct Ctx {
     pub input: Input,
     pub help: Help,
     pub progress: progress::ProgressCtx,
+    pub pending_g: bool,
 }
 
 impl Ctx {
@@ -24,6 +25,7 @@ impl Ctx {
             input: Default::default(),
             help: Default::default(),
             progress,
+            pending_g: false,
         }
     }
 }

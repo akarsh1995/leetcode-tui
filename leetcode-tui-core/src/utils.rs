@@ -103,6 +103,14 @@ where
         self.cursor != old_cursor || self.nth_window != old_window
     }
 
+    pub fn first_elem(&mut self, wid_height: usize) -> bool {
+        self.set_element_by_index(0, wid_height)
+    }
+
+    pub fn last_elem(&mut self, wid_height: usize) -> bool {
+        self.set_element_by_index(self.list.len().saturating_sub(1), wid_height)
+    }
+
     fn set_cursor_range(&mut self, wid_height: usize) {
         let mut b = self.cursor_upper_bound(wid_height);
         if self.cursor_upper_bound(wid_height) >= wid_height {
