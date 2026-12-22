@@ -377,9 +377,7 @@ impl Questions {
     }
 
     pub fn filter_by(&mut self, string: Option<String>) {
-        if string == Some("".to_string()) {
-            return;
-        }
+        let string = string.filter(|value| !value.is_empty());
 
         if self.needle != string {
             self.needle = string;
