@@ -139,8 +139,12 @@ where
         let old_cursor = self.cursor;
         let old_window = self.nth_window;
 
-        self.nth_window = index / self.cursor_upper_bound(wid_height);
-        self.cursor = index % self.cursor_upper_bound(wid_height);
+        let window_size = self.cursor_upper_bound(wid_height);
+        let last_window_start = self.list.len().saturating_sub(window_size);
+        self.nth_window = index
+            .saturating_sub(window_size.saturating_sub(1))
+            .min(last_window_start);
+        self.cursor = index - self.nth_window;
 
         self.set_cursor_range(wid_height);
         self.hovered = self.window(wid_height).get(self.cursor).cloned();
@@ -160,5 +164,20 @@ where
     }
     pub fn hovered(&self) -> Option<&T> {
         self.hovered.as_ref()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Paginate;
+
+    #[test]
+    fn set_element_by_index_preserves_item_across_overlapping_windows() {
+        let mut paginate = Paginate::new((0..30).collect::<Vec<_>>());
+
+        paginate.set_element_by_index(10, 10);
+
+        assert_eq!(paginate.hovered(), Some(&10));
+        assert_eq!(paginate.window(10).first(), Some(&1));
     }
 }
