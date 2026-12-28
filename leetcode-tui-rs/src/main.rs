@@ -8,6 +8,10 @@ use leetcode_tui_config::CONFIG;
 use leetcode_tui_rs::app::App;
 use leetcode_tui_rs::utils::update_database_questions;
 
+/// Set on the re-executed login process so a rejected session cannot retry
+/// forever.
+const LOGIN_RETRY_ENV: &str = "LEETUI_LOGIN_RETRY";
+
 #[derive(Parser)]
 #[command(
     name = "leetui",
@@ -59,6 +63,10 @@ fn run_login(force: bool, reset: bool) -> Result<()> {
         auth::persist::clear()?;
         auth::reset_webview_profile(&CONFIG.as_ref().auth)?;
         println!("Cleared the stored session and the embedded browser profile.");
+    } else if std::env::var_os(LOGIN_RETRY_ENV).is_some() {
+        // The old WebKit process can write its stale cookies back after the
+        // parent removes the profile; clear it again in the fresh process.
+        auth::reset_webview_profile(&CONFIG.as_ref().auth)?;
     }
 
     let runtime = tokio::runtime::Runtime::new()?;
@@ -81,30 +89,30 @@ fn run_login(force: bool, reset: bool) -> Result<()> {
 
     // A webview profile can hold a session that LeetCode no longer accepts.
     // Rather than failing, throw that profile away and let the user sign in
-    // once more.
-    let mut retried = false;
-    let credentials = loop {
-        let credentials = auth::login(LoginOptions::default(), previous.as_ref())?;
+    // once more in a fresh process: tao only supports one event loop per
+    // process, and creating a second one panics on macOS.
+    let credentials = auth::login(LoginOptions, previous.as_ref())?;
 
-        match runtime.block_on(validate(&credentials))? {
-            Some(true) => break credentials,
-            Some(false) if !retried && credentials.source == auth::Source::Webview => {
-                retried = true;
-                eprintln!("That session is no longer valid, starting a fresh sign-in...");
-                auth::reset_webview_profile(&CONFIG.as_ref().auth)?;
-            }
-            Some(false) => bail!(
+    match runtime.block_on(validate(&credentials))? {
+        Some(true) => {}
+        Some(false)
+            if credentials.source == auth::Source::Webview
+                && std::env::var_os(LOGIN_RETRY_ENV).is_none() =>
+        {
+            retry_login_in_fresh_process()?;
+        }
+        Some(false) => {
+            return Err(eyre!(
                 "LeetCode rejected the captured session. Please sign in again, or set a password \
                  via \"Forgot Password?\" on leetcode.com if you normally sign in with Google or GitHub."
-            ),
-            None => {
-                eprintln!(
-                    "Could not verify the session (network error or Cloudflare challenge), saving it anyway."
-                );
-                break credentials;
-            }
+            ));
         }
-    };
+        None => {
+            eprintln!(
+                "Could not verify the session (network error or Cloudflare challenge), saving it anyway."
+            );
+        }
+    }
 
     auth::persist::save(&credentials)?;
     println!(
@@ -120,6 +128,35 @@ fn run_login(force: bool, reset: bool) -> Result<()> {
     let _ = std::io::stdout().flush();
     let _ = std::io::stderr().flush();
     std::process::exit(0);
+}
+
+/// Resets the webview profile and starts `leetui login --force` again in a
+/// fresh process, so the next login window gets its own event loop.
+fn retry_login_in_fresh_process() -> Result<()> {
+    eprintln!("That session is no longer valid, starting a fresh sign-in...");
+    auth::reset_webview_profile(&CONFIG.as_ref().auth)?;
+
+    use std::io::Write;
+    let _ = std::io::stdout().flush();
+    let _ = std::io::stderr().flush();
+
+    let mut command = std::process::Command::new(std::env::current_exe()?);
+    command
+        .arg("login")
+        .arg("--force")
+        .env(LOGIN_RETRY_ENV, "1");
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        Err(command.exec().into())
+    }
+
+    #[cfg(not(unix))]
+    {
+        let status = command.status()?;
+        std::process::exit(status.code().unwrap_or(1));
+    }
 }
 
 fn run_auth_status() -> Result<()> {
