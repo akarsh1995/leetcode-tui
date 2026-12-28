@@ -9,6 +9,7 @@ use crate::{AuthError, AuthResult, Credentials, Source, CSRF_COOKIE, SESSION_COO
 use leetcode_tui_config::utils::get_data_dir;
 use leetcode_tui_config::AuthConfig;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tao::event::{Event, StartCause, WindowEvent};
@@ -66,6 +67,15 @@ pub fn run(auth_config: &AuthConfig, previous: Option<&Credentials>) -> AuthResu
     restrict_permissions(&data_dir);
 
     let previous_session = previous.map(|credentials| credentials.session.clone());
+
+    // tao only supports one event loop per process on macOS. Creating a second
+    // one leaves observers from the first pointing at freed state, which panics.
+    static EVENT_LOOP_CREATED: AtomicBool = AtomicBool::new(false);
+    if EVENT_LOOP_CREATED.swap(true, Ordering::SeqCst) {
+        return Err(AuthError::Webview(
+            "the login window can only be opened once per process".to_string(),
+        ));
+    }
 
     let mut event_loop = EventLoop::new();
 
