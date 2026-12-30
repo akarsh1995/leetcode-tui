@@ -20,6 +20,8 @@ pub trait CodeSubmissionDisplay: CodeSubmissionCommons {
             self.run_time_taken_string(),
         ];
 
+        lines.extend(self.get_failure_details());
+
         if let Some(rtp) = self.get_run_time_percentile_string() {
             lines.push(rtp)
         }
@@ -27,6 +29,10 @@ pub trait CodeSubmissionDisplay: CodeSubmissionCommons {
             lines.push(mp)
         }
         lines
+    }
+
+    fn get_failure_details(&self) -> Vec<String> {
+        Vec::new()
     }
 }
 
@@ -140,6 +146,20 @@ impl CodeSubmissionCommons for SubmitWrongAnswer {
     }
 }
 
+impl CodeSubmissionDisplay for SubmitWrongAnswer {
+    fn get_failure_details(&self) -> Vec<String> {
+        vec![
+            String::new(),
+            format!(
+                "INPUT: {}",
+                self.last_testcase.split('\n').collect::<Vec<_>>().join(" ")
+            ),
+            format!("Expected: {}", self.expected_output),
+            format!("Output: {}", self.code_output),
+        ]
+    }
+}
+
 macro_rules! code_submission_display_impl {
     ($tr: ident, ($($ResponseType: ident),*)) => {
         $(
@@ -150,12 +170,7 @@ macro_rules! code_submission_display_impl {
 
 code_submission_display_impl!(
     CodeSubmissionDisplay,
-    (
-        RunAccepted,
-        RunWrongAnswer,
-        SubmitAccepted,
-        SubmitWrongAnswer
-    )
+    (RunAccepted, RunWrongAnswer, SubmitAccepted)
 );
 
 impl CustomDisplay for Timeout {

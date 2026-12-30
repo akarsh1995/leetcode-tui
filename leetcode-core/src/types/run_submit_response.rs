@@ -299,6 +299,7 @@ pub struct SubmitWrongAnswer {
     pub question_id: String,
     pub elapsed_time: u32,
     pub std_output: String,
+    pub code_output: String,
     pub total_correct: u32,
     pub total_testcases: u32,
     pub status_memory: String,
