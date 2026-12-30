@@ -95,6 +95,10 @@ fn test_submit_wrong_response_output() {
             "3/80 cases passed.",
             "Memory used: 2.32 MB",
             "Solution runtime: N/A",
+            "",
+            "INPUT: \"sadbutsad\" \"sad\"",
+            "Expected: 0",
+            "Output: 4",
         ]
         .join("\n")
     )
